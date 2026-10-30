@@ -41,14 +41,21 @@ class LdapService
     # whenever the service is called.
     @ldap = Net::LDAP.new(
       host: Rails.application.credentials.ldap_server.host,
-      port: 389, # Swap to 636 for LDAPS in production
+      port: 636, # Use secure LDAP
       auth: {
         method: :simple,
         username: Rails.application.credentials.ldap_server.username,
         password: Rails.application.credentials.ldap_server.password
+      },
+      encryption: {
+        method: :simple_tls,
+        # voes18 uses aself-signed certificate, so disable verification for testing:
+        tls_options: { verify_mode: OpenSSL::SSL::VERIFY_NONE }
       }
     )
     @client_ou = client_ou
+    puts "Unsuccessful authentication" unless @ldap.bind
+    puts @ldap.bind
   end
 
   def add_record(dn:, attributes:)
